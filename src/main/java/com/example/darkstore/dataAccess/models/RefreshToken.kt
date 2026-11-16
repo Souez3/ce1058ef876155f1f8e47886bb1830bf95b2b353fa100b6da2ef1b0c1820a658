@@ -10,21 +10,24 @@ import java.time.Instant
 
 @Entity
 @Table(name = "refresh_token")
-class RefreshToken : BaseEntity() {
-
+class RefreshToken(
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
-    lateinit var user: User
+    val user: User,
 
     @Column(nullable = false, unique = true, length = 128)
-    lateinit var token: String
+    val token: String,
 
     @Column(nullable = false)
-    lateinit var expiresAt: Instant
-
+    val expiresAt: Instant,
+) : BaseEntity() {
     @Column(nullable = false)
     var revoked: Boolean = false
 
     val isActive: Boolean
         get() = !revoked && expiresAt.isAfter(Instant.now())
 }
+
+
+
+

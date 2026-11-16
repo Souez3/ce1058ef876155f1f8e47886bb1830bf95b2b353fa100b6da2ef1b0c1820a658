@@ -6,16 +6,14 @@ import com.example.darkstore.presentation.dto.objects.product.ProductCreateReque
 import com.example.darkstore.presentation.dto.objects.product.ProductResponse
 import com.example.darkstore.presentation.dto.objects.product.ProductUpdateRequest
 
-fun ProductCreateRequest.toEntity(): Product {
-    val product = Product()
-    product.name = requireNotNull(name) { "name is required" }
-    product.price = requireNotNull(price) { "price is required" }
-    product.category = requireNotNull(category) { "category is required" }
-    product.description = description
-    product.pictureUrl = pictureUrl
-    product.subCategory = subCategory
-    return product
-}
+fun ProductCreateRequest.toEntity(): Product = Product(
+    name = name,
+    price = price,
+    category = category,
+    description = description,
+    pictureUrl = pictureUrl,
+    subCategory = subCategory,
+)
 
 fun ProductUpdateRequest.toPatch(): ProductPatch = ProductPatch(
     name = name,

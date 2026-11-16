@@ -4,8 +4,8 @@ import jakarta.validation.constraints.NotBlank
 
 data class LoginRequest(
     @field:NotBlank
-    val phone: String? = null,
+    val phone: String,
 
     @field:NotBlank
-    val password: String? = null,
+    val password: String,
 )

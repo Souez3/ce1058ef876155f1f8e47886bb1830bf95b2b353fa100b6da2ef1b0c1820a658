@@ -1,5 +1,6 @@
 package com.example.darkstore.application.services
 
+import com.example.darkstore.common.PhoneNormalizer
 import com.example.darkstore.dataAccess.models.RefreshToken
 import com.example.darkstore.dataAccess.repositories.RefreshTokenRepository
 import com.example.darkstore.presentation.dto.objects.auth.AuthResponse
@@ -29,9 +30,7 @@ class AuthService(
     @Value("\${app.security.jwt.access-ttl:15m}") private val accessTtl: Duration,
 ) {
 
-    private companion object {
-        val SECURE_RANDOM = SecureRandom()
-    }
+    val SECURE_RANDOM = SecureRandom()
 
     @Transactional
     fun register(request: RegisterRequest): AuthResponse {
@@ -41,7 +40,7 @@ class AuthService(
 
     @Transactional
     fun login(request: LoginRequest): AuthResponse {
-        val phone = UserService.normalizePhone(requireNotNull(request.phone) { "phone is required" })
+        val phone = PhoneNormalizer.normalize(request.phone)
 
         val authentication = authenticationManager.authenticate(
             UsernamePasswordAuthenticationToken(phone, request.password)
@@ -77,10 +76,11 @@ class AuthService(
     private fun issueTokens(principal: UserPrincipal): AuthResponse {
         val accessToken = jwtService.generateAccessToken(principal)
 
-        val refreshToken = RefreshToken()
-        refreshToken.user = principal.user
-        refreshToken.token = generateOpaqueToken()
-        refreshToken.expiresAt = Instant.now().plus(refreshTtl)
+        val refreshToken = RefreshToken(
+            user = principal.user,
+            token = generateOpaqueToken(),
+            expiresAt = Instant.now().plus(refreshTtl)
+        )
         refreshTokenRepository.save(refreshToken)
 
         return AuthResponse(

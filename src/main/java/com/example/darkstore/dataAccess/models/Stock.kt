@@ -11,20 +11,19 @@ import java.math.BigDecimal
 
 @Entity
 @Table(name = "stock")
-class Stock : BaseEntity() {
-
+class Stock(
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(nullable = false, unique = true)
-    lateinit var product: Product
+    val product: Product,
 
+    @Column(nullable = false)
+    var purchasePrice: BigDecimal,
+) : BaseEntity() {
     @Column(nullable = false)
     var quantity: Int = 0
 
     @Column(nullable = false)
     var reservedQuantity: Int = 0
-
-    @Column(nullable = false)
-    lateinit var purchasePrice: BigDecimal
 
     // вычисляемые остатки не хранятся в бд
     val availableQuantity: Int

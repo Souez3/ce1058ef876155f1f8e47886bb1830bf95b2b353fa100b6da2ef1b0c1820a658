@@ -2,10 +2,10 @@ package com.example.darkstore.dataAccess.models
 
 import java.math.BigDecimal
 
-class CartItem(
-    var product: Product,
-    var quantity: Int,
-    var price: BigDecimal
+data class CartItem(
+    val product: Product,
+    val quantity: Int,
+    val price: BigDecimal
 ) {
     val totalPrice: BigDecimal
         get() = price.multiply(BigDecimal.valueOf(quantity.toLong()))

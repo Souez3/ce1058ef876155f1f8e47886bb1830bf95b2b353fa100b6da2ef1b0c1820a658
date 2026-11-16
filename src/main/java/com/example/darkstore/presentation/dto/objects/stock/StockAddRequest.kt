@@ -6,9 +6,8 @@ import jakarta.validation.constraints.PositiveOrZero
 import java.math.BigDecimal
 
 data class StockAddRequest(
-    @field:NotNull
     @field:Positive
-    val quantity: Int? = null,
+    val quantity: Int,
 
     @field:PositiveOrZero
     val purchasePrice: BigDecimal? = null,

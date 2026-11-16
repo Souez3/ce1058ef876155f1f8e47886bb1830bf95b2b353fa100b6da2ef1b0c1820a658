@@ -15,35 +15,68 @@ import java.math.BigDecimal
 
 @Entity
 @Table(name = "orders")
-class Order : BaseEntity() {
+class Order(
 
-    var customerName: String? = null
+    val customerName: String?, // TODO: без дэфолтов, ЗАКРЫТО
 
     @Column(nullable = false)
-    lateinit var customerPhone: String
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    var status: OrderStatus = OrderStatus.CREATED
+    val customerPhone: String, // TODO: убрать вары, ЗАКРЫТО
 
     @OneToOne(cascade = [CascadeType.ALL])
     @JoinColumn(nullable = false)
-    lateinit var address: DeliveryAddress
+    val address: DeliveryAddress, // TODO: lateinit не дружит со мпрингом, ЗАКРЫТО
 
-    var comment: String? = null
+    val comment: String?,
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    var paymentType: PaymentType = PaymentType.CASH
-
-    @OneToMany(mappedBy = "order", cascade = [CascadeType.ALL], orphanRemoval = true)
-    var items: MutableList<OrderItem> = mutableListOf()
-
-    @Column(nullable = false, precision = 10, scale = 2)
-    lateinit var totalPrice: BigDecimal
+    var paymentType: PaymentType,
 
     // null для гостевых заказов
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
-    var user: User? = null
+    val user: User?,
+) : BaseEntity() {
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    var status: OrderStatus = OrderStatus.CREATED
+        protected set
+
+    @OneToMany(mappedBy = "order", cascade = [CascadeType.ALL], orphanRemoval = true)
+    val items: MutableList<OrderItem> = mutableListOf()
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    var totalPrice: BigDecimal = BigDecimal.ZERO
+        protected set
+
+    fun changeStatus(newStatus: OrderStatus) {
+        status = newStatus
+    }
+
+    fun addItem(product: Product, quantity: Int): OrderItem {
+        val item = OrderItem(
+            order = this,
+            product = product,
+            quantity = quantity,
+            priceAtPurchase = product.price,
+        )
+        items.add(item)
+        recalculateTotal()
+        return item
+    }
+    fun removeItem(item: OrderItem) {
+        items.remove(item)
+        recalculateTotal()
+    }
+
+    fun recalculateTotal() {
+        totalPrice = items.fold(BigDecimal.ZERO) { acc, i ->
+            acc + i.priceAtPurchase * BigDecimal.valueOf(i.quantity.toLong())
+        }
+    }
+
 }
+
+
+
+

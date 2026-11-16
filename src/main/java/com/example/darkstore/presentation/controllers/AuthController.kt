@@ -30,11 +30,11 @@ class AuthController(
 
     @PostMapping("/refresh")
     fun refresh(@Valid @RequestBody request: RefreshTokenRequest): AuthResponse =
-        authService.refresh(requireNotNull(request.refreshToken))
+        authService.refresh(request.refreshToken)
 
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun logout(@Valid @RequestBody request: RefreshTokenRequest) {
-        authService.logout(requireNotNull(request.refreshToken))
+        authService.logout(request.refreshToken)
     }
 }

@@ -1,6 +1,8 @@
 package com.example.darkstore.application.services
 
 import com.example.darkstore.application.exceptions.EntityNotFoundException
+import com.example.darkstore.common.PhoneNormalizer
+import com.example.darkstore.dataAccess.models.NewOrder
 import com.example.darkstore.dataAccess.models.Order
 import com.example.darkstore.dataAccess.models.OrderItem
 import com.example.darkstore.dataAccess.models.OrderStatus
@@ -43,48 +45,49 @@ class OrderService(
 
     fun findByPhone(phone: String?): List<Order> {
         if (phone.isNullOrBlank()) return emptyList()
-        return orderRepository.findByCustomerPhone(UserService.normalizePhone(phone))
+        return orderRepository.findByCustomerPhone(PhoneNormalizer.normalize(phone))
     }
 
     fun findByStatus(status: OrderStatus): List<Order> = orderRepository.findByStatus(status)
 
     @Transactional
-    fun create(order: Order): Order {
-        require(order.items.isNotEmpty()) { "Order must have items" }
+    fun create(request: NewOrder): Order {
+        require(request.items.isNotEmpty()) { "Order must have items" }
 
         val currentUserId = currentUserIdOrNull()
-        order.customerPhone = UserService.normalizePhone(order.customerPhone)
+        val customerPhone = PhoneNormalizer.normalize(request.customerPhone)
 
-        require(currentUserId != null || order.paymentType != PaymentType.CASH) {
+        require(currentUserId != null || request.paymentType != PaymentType.CASH) {
             "Cash payment is available only for authenticated users"
         }
 
-        if (currentUserId != null) {
-            val currentUser = userRepository.findByIdOrNull(currentUserId)
-                ?: throw AccessDeniedException("User not found")
-            require(order.paymentType != PaymentType.CASH || currentUser.phone == order.customerPhone) {
-                "Cash payment is available only for the account's own phone number"
-            }
-            order.user = currentUser
+        val currentUser = currentUserId?.let {
+            userRepository.findByIdOrNull(it) ?: throw AccessDeniedException("User not found")
         }
 
-        var total = BigDecimal.ZERO
-        for (item in order.items) {
-            val product = productService.findById(requireNotNull(item.product.id) { "productId is required" })
+        require(request.paymentType != PaymentType.CASH || currentUser?.phone == customerPhone) {
+            "Cash payment is available only for the account's own phone number"
+        }
 
+        val order = Order(
+            customerName = request.customerName,
+            customerPhone = customerPhone,
+            address = request.address,
+            comment = request.comment,
+            paymentType = request.paymentType,
+            user = currentUser,
+        )
+
+        for (item in request.items) {
+            val product = productService.findById(item.productId)
             stockService.reserve(requireNotNull(product.id), item.quantity)
-
-            item.order = order
-            item.product = product
-            item.priceAtPurchase = product.price
-
-            total += product.price * BigDecimal.valueOf(item.quantity.toLong())
+            order.addItem(product, item.quantity)
         }
 
-        order.totalPrice = total
-        order.status = OrderStatus.CREATED
         val saved = orderRepository.save(order)
-        log.info("Order {} created: items={}, total={}, paymentType={}", saved.id, saved.items.size, total, saved.paymentType)
+        log.info("Order {} created: items={}, total={}, paymentType={}, authenticated={}",
+            saved.id, saved.items.size, saved.totalPrice, saved.paymentType, currentUser != null,
+            )
         return saved
     }
 
@@ -99,7 +102,7 @@ class OrderService(
         }
 
         releaseReservations(order)
-        order.status = OrderStatus.CANCELLED
+        order.changeStatus(OrderStatus.CANCELLED)
         orderRepository.save(order)
         log.info("Order {} cancelled by owner {}", orderId, currentUserId)
     }
@@ -146,7 +149,7 @@ class OrderService(
             else -> throw IllegalArgumentException("Unsupported status transition")
         }
 
-        order.status = newStatus
+        order.changeStatus(newStatus)
         val saved = orderRepository.save(order)
         log.info("Order {} status changed to {}", orderId, newStatus)
         return saved
@@ -165,10 +168,7 @@ class OrderService(
         }
 
         require(order.items.isNotEmpty()) { "Order must have at least one item" }
-
-        order.totalPrice = order.items.fold(BigDecimal.ZERO) { acc, i ->
-            acc + i.priceAtPurchase * BigDecimal.valueOf(i.quantity.toLong())
-        }
+        order.recalculateTotal()
 
         val saved = orderRepository.save(order)
         log.info("Order {} items updated, new total={}", orderId, saved.totalPrice)
@@ -193,13 +193,7 @@ class OrderService(
 
         if (existing == null) {
             stockService.reserve(productId, request.quantity)
-
-            val newItem = OrderItem()
-            newItem.order = order
-            newItem.product = product
-            newItem.quantity = request.quantity
-            newItem.priceAtPurchase = product.price
-            order.items.add(newItem)
+            order.addItem(product, request.quantity)
             return
         }
 

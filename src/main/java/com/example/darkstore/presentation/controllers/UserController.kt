@@ -34,9 +34,7 @@ class UserController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun changePassword(@Valid @RequestBody request: ChangePasswordRequest) {
         userService.changePassword(
-            requireNotNull(request.currentPassword),
-            requireNotNull(request.newPassword),
-        )
+            request.currentPassword, request.newPassword)
     }
 
     @GetMapping
@@ -47,5 +45,5 @@ class UserController(
     @PreAuthorize("hasRole('SYSTEM_ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
     fun createStaff(@Valid @RequestBody request: StaffCreateRequest): UserResponse =
-        userService.createStaff(request.toRegisterRequest(), requireNotNull(request.role)).toResponse()
+        userService.createStaff(request.toRegisterRequest(), request.role).toResponse()
 }

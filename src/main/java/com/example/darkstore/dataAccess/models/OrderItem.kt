@@ -10,19 +10,20 @@ import java.math.BigDecimal
 
 @Entity
 @Table(name = "order_items")
-class OrderItem : BaseEntity() {
+class OrderItem(
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(nullable = false)
+    val order: Order,
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(nullable = false)
-    lateinit var order: Order
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(nullable = false)
-    lateinit var product: Product
+    var product: Product,
 
     @Column(nullable = false)
-    var quantity: Int = 0
+    var quantity: Int,
 
     @Column(nullable = false, precision = 10, scale = 2)
-    lateinit var priceAtPurchase: BigDecimal
-}
+    var priceAtPurchase: BigDecimal,
+) : BaseEntity()
+
+

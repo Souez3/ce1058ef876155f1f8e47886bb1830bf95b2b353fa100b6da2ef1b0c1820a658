@@ -4,13 +4,13 @@ import jakarta.validation.constraints.NotBlank
 
 data class DeliveryAddressDto(
     @field:NotBlank
-    val city: String? = null,
+    val city: String,
 
     @field:NotBlank
-    val street: String? = null,
+    val street: String,
 
     @field:NotBlank
-    val house: String? = null,
+    val house: String,
 
     val entrance: String? = null,
     val floor: String? = null,

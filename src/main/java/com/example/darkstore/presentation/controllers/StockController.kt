@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 @RestController
-@RequestMapping("/api/v1/admin/stock")
+@RequestMapping("/api/v1/admin/stock") // REACTIVE SPRING
 class StockController(
     private val stockService: StockService,
 ) {
@@ -33,7 +33,7 @@ class StockController(
     fun addStock(@PathVariable productId: UUID, @Valid @RequestBody request: StockAddRequest) {
         stockService.addStock(
             productId,
-            requireNotNull(request.quantity) { "quantity is required" },
+            request.quantity,
             request.purchasePrice,
         )
     }

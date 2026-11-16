@@ -9,18 +9,16 @@ import java.math.BigDecimal
 
 data class ProductCreateRequest(
     @field:NotBlank
-    val name: String? = null,
+    val name: String,
 
     val description: String? = null,
 
     val pictureUrl: String? = null,
 
-    @field:NotNull
     @field:Positive
-    val price: BigDecimal? = null,
+    val price: BigDecimal,
 
-    @field:NotNull
-    val category: CategoryEnum? = null,
+    val category: CategoryEnum,
 
     val subCategory: SubcategoryEnum? = null,
 )

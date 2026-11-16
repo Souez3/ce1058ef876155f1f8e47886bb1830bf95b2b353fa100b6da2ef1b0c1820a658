@@ -2,7 +2,7 @@ package com.example.darkstore.presentation.controllers
 
 import com.example.darkstore.application.services.OrderService
 import com.example.darkstore.dataAccess.models.OrderStatus
-import com.example.darkstore.presentation.dto.mappers.toEntity
+import com.example.darkstore.presentation.dto.mappers.toNewOrder
 import com.example.darkstore.presentation.dto.mappers.toResponse
 import com.example.darkstore.presentation.dto.objects.order.OrderCreateRequest
 import com.example.darkstore.presentation.dto.objects.order.OrderItemsUpdateRequest
@@ -56,7 +56,7 @@ class OrderController(
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun create(@Valid @RequestBody request: OrderCreateRequest): OrderResponse =
-        orderService.create(request.toEntity()).toResponse()
+        orderService.create(request.toNewOrder()).toResponse()
 
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasAnyRole('SYSTEM_ADMIN','MANAGER','WAREHOUSE_STAFF','COURIER')")

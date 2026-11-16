@@ -10,18 +10,16 @@ data class OrderCreateRequest(
     val customerName: String? = null,
 
     @field:NotBlank
-    val customerPhone: String? = null,
+    val customerPhone: String,
 
     val comment: String? = null,
 
-    @field:NotNull
-    val paymentType: PaymentType? = null,
+    val paymentType: PaymentType,
 
-    @field:NotNull
     @field:Valid
-    val address: DeliveryAddressDto? = null,
+    val address: DeliveryAddressDto,
 
     @field:NotEmpty
     @field:Valid
-    val items: List<OrderItemCreateRequest>? = null,
+    val items: List<OrderItemCreateRequest>,
 )

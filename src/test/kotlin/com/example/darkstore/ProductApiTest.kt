@@ -3,23 +3,24 @@ package com.example.darkstore
 import com.example.darkstore.dataAccess.models.CategoryEnum
 import com.example.darkstore.dataAccess.models.Product
 import com.example.darkstore.dataAccess.models.RoleEnum
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import java.math.BigDecimal
 import java.util.UUID
 
 class ProductApiTest : IntegrationTestBase() {
 
-    private fun createNamed(name: String, price: String, category: CategoryEnum): UUID {
-        val product = Product()
-        product.name = name
-        product.price = BigDecimal(price)
-        product.category = category
-        return requireNotNull(productService.create(product).id)
-    }
+    private fun createNamed(name: String, price: String, category: CategoryEnum): UUID =
+        requireNotNull(
+            productService.create(
+                Product(name = name, price = BigDecimal(price), category = category)
+            ).id
+        )
 
     // 16
     @Test
@@ -76,13 +77,23 @@ class ProductApiTest : IntegrationTestBase() {
             auth(manager.token)
         }.andExpect { status { isCreated() } }
 
+        // нет обязательного поля: ловит Jackson, имя поля возвращается в fieldErrors
         mockMvc.post("/api/v1/products") {
             contentType = MediaType.APPLICATION_JSON
-            content = json(mapOf("price" to -5, "category" to "SNACKS"))
+            content = json(mapOf("price" to 100, "category" to "SNACKS"))
             auth(manager.token)
         }.andExpect {
             status { isBadRequest() }
             jsonPath("$.fieldErrors.name") { exists() }
+        }
+
+        // поле есть, но значение невалидно: ловит Bean Validation
+        mockMvc.post("/api/v1/products") {
+            contentType = MediaType.APPLICATION_JSON
+            content = json(mapOf("name" to "Bad ${UUID.randomUUID()}", "price" to -5, "category" to "SNACKS"))
+            auth(manager.token)
+        }.andExpect {
+            status { isBadRequest() }
             jsonPath("$.fieldErrors.price") { exists() }
         }
     }
@@ -107,5 +118,30 @@ class ProductApiTest : IntegrationTestBase() {
             param("category", "DRINKS")
             param("subcategory", "MILK")
         }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `manager updates product partially, other fields and stock stay intact`() {
+        val manager = createUserAndLogin(RoleEnum.MANAGER)
+        val productId = createProduct(price = "100.00", quantity = 5)
+
+        mockMvc.patch("/api/v1/products/$productId") {
+            contentType = MediaType.APPLICATION_JSON
+            content = json(mapOf("price" to 150.50))
+            auth(manager.token)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.price") { value(150.5) }
+            jsonPath("$.category") { value("GROCERY") }
+            // createdAt перенесён, а не затёрт
+            jsonPath("$.createdAt") { exists() }
+        }
+
+        // изменение действительно сохранилось в БД
+        mockMvc.get("/api/v1/products/$productId")
+            .andExpect { jsonPath("$.price") { value(150.5) } }
+
+        // склад по-прежнему привязан к тому же товару
+        assertEquals(5, stockOf(productId).quantity)
     }
 }

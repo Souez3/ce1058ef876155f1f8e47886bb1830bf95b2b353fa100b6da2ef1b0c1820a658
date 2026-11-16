@@ -1,5 +1,6 @@
 package com.example.darkstore.application.exceptions
 
+import com.fasterxml.jackson.databind.exc.MismatchedInputException
 import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
@@ -46,8 +47,18 @@ class GlobalExceptionHandler {
         build(HttpStatus.BAD_REQUEST, ex.message, request)
 
     @ExceptionHandler(HttpMessageNotReadableException::class)
-    fun handleUnreadable(ex: HttpMessageNotReadableException, request: HttpServletRequest) =
-        build(HttpStatus.BAD_REQUEST, "Malformed request body", request)
+    fun handleUnreadable(ex: HttpMessageNotReadableException, request: HttpServletRequest): ResponseEntity<ApiError> {
+        val cause = ex.cause
+        if (cause is MismatchedInputException && cause.path.isNotEmpty()) {
+            val field = cause.path.joinToString(".") { it.fieldName ?: "[${it.index}]" }
+            val body = ApiError(
+                Instant.now(), 400, "Bad Request", "Validation failed", request.requestURI,
+                mapOf(field to "is missing or has invalid value"),
+            )
+            return ResponseEntity.badRequest().body(body)
+        }
+        return build(HttpStatus.BAD_REQUEST, "Malformed request body", request)
+    }
 
     @ExceptionHandler(MissingServletRequestParameterException::class)
     fun handleMissingParam(ex: MissingServletRequestParameterException, request: HttpServletRequest) =

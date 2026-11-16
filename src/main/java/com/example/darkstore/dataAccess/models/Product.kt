@@ -12,26 +12,26 @@ import java.math.BigDecimal
 
 @Entity
 @Table(name = "products")
-class Product : BaseEntity() {
+class Product(
 
     @field:NotBlank
     @Column(nullable = false, unique = true)
-    lateinit var name: String
+    val name: String,
 
-    var description: String? = null
+    val description: String? = null,
 
-    var pictureUrl: String? = null
+    val pictureUrl: String? = null,
 
     @field:NotNull
     @field:Positive
     @Column(nullable = false, precision = 10, scale = 2)
-    lateinit var price: BigDecimal
+    val price: BigDecimal,
 
     @field:NotNull
     @Enumerated(EnumType.STRING)
-    lateinit var category: CategoryEnum
+    val category: CategoryEnum,
 
     @Enumerated(EnumType.STRING)
     @Column(name = "sub_category")
-    var subCategory: SubcategoryEnum? = null
-}
+    val subCategory: SubcategoryEnum? = null,
+) : BaseEntity()

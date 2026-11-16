@@ -11,26 +11,25 @@ import jakarta.persistence.Table
 // Не data class: toString по умолчанию не печатает поля, passwordHash не утечёт в логи.
 @Entity
 @Table(name = "users")
-class User : BaseEntity() {
-
+class User(
     @Column(nullable = false)
-    lateinit var firstName: String
+    var firstName: String,
 
-    var lastName: String? = null
+    var lastName: String?,
 
     @Column(unique = true)
-    var email: String? = null
+    var email: String?,
 
     @Column(unique = true, nullable = false)
-    lateinit var phone: String
+    val phone: String,
 
     @Column(name = "password_hash", nullable = false)
-    lateinit var passwordHash: String
+    var passwordHash: String,
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    var role: RoleEnum = RoleEnum.CLIENT
-
+    var role: RoleEnum,
+) : BaseEntity() {
     @OneToMany(mappedBy = "user", cascade = [CascadeType.ALL], orphanRemoval = true)
     var addresses: MutableList<DeliveryAddress> = mutableListOf()
 }

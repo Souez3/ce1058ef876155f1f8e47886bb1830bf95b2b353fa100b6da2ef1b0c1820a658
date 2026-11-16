@@ -9,24 +9,23 @@ import jakarta.persistence.Table
 
 @Entity
 @Table(name = "delivery_addresses")
-class DeliveryAddress : BaseEntity() {
-
+class DeliveryAddress(
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
-    var user: User? = null
+    val user: User? = null,
 
     @Column(nullable = false)
-    lateinit var street: String
+    val street: String,
 
     @Column(nullable = false)
-    lateinit var house: String
+    val house: String,
 
-    var apartment: String? = null
+    val apartment: String? = null,
 
     @Column(nullable = false)
-    lateinit var city: String
+    val city: String,
 
-    var entrance: String? = null
+    val entrance: String? = null,
 
-    var floor: String? = null
-}
+    val floor: String? = null,
+) : BaseEntity()

@@ -14,13 +14,12 @@ class Cart {
     private val itemsByProduct: MutableMap<UUID, CartItem> = HashMap() // key = productId
 
     fun addItem(product: Product, quantity: Int) {
+        require(quantity > 0) { "Quantity must be positive" }
         val productId = requireNotNull(product.id) { "Product must be persisted" }
         val existing = itemsByProduct[productId]
-        if (existing != null) {
-            existing.quantity += quantity
-        } else {
-            itemsByProduct[productId] = CartItem(product, quantity, product.price)
-        }
+        itemsByProduct[productId] =
+            existing?.copy(quantity = existing.quantity + quantity)
+                ?: CartItem(product, quantity, product.price)
     }
 
     fun removeItem(productId: UUID) {

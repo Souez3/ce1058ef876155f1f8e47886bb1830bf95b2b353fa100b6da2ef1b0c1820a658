@@ -4,7 +4,6 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Positive
 
 data class StockReserveRequest(
-    @field:NotNull
     @field:Positive
-    val quantity: Int? = null,
+    val quantity: Int,
 )

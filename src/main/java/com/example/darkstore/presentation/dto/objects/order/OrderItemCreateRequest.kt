@@ -5,10 +5,8 @@ import jakarta.validation.constraints.Positive
 import java.util.UUID
 
 data class OrderItemCreateRequest(
-    @field:NotNull
-    val productId: UUID? = null,
+    val productId: UUID,
 
-    @field:NotNull
     @field:Positive
-    val quantity: Int? = null,
+    val quantity: Int,
 )

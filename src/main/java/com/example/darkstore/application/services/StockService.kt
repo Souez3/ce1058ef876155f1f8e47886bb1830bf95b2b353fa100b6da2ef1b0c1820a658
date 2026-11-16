@@ -75,12 +75,7 @@ class StockService(
     }
 
     fun initializeStockForProduct(product: Product) {
-        val stock = Stock()
-        stock.product = product
-        stock.quantity = 0
-        stock.reservedQuantity = 0
-        stock.purchasePrice = BigDecimal.ZERO
-        stockRepository.save(stock)
+        stockRepository.save(Stock(product = product, purchasePrice = BigDecimal.ZERO))
     }
 
     private fun validateQuantity(quantity: Int) {

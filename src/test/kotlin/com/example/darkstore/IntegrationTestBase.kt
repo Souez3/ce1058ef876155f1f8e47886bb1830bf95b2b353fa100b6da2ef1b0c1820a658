@@ -30,6 +30,11 @@ import java.math.BigDecimal
 import java.util.UUID
 import kotlin.random.Random
 
+/**
+ * База для интеграционных тестов: настоящий PostgreSQL в контейнере,
+ * миграции Liquibase, полный контекст Spring и HTTP через MockMvc.
+ * Каждый тест создаёт свои товары и пользователей, поэтому тесты не мешают друг другу.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -44,10 +49,13 @@ abstract class IntegrationTestBase {
     @Autowired protected lateinit var passwordEncoder: PasswordEncoder
 
     companion object {
+        // seed-админ из миграции 003-seed-admin
         const val ADMIN_PHONE = "+70000000001"
         const val ADMIN_PASSWORD = "admin123"
         const val TEST_PASSWORD = "password123"
 
+        // Один контейнер на все тестовые классы. Ryuk выключен,
+        // поэтому останавливаем контейнер сами при завершении JVM
         @JvmField
         @field:ServiceConnection
         val postgres: PostgreSQLContainer<*> =
@@ -62,20 +70,27 @@ abstract class IntegrationTestBase {
         val phone: String get() = user.phone
     }
 
+    // ---------- JSON ----------
+
     protected fun json(body: Any): String = objectMapper.writeValueAsString(body)
 
     protected fun read(result: MvcResult): JsonNode =
         objectMapper.readTree(result.response.contentAsString)
 
+    // ---------- Пользователи ----------
+
     protected fun randomPhone(): String =
         "+79" + (1..9).joinToString("") { Random.nextInt(10).toString() }
 
     protected fun createUserAndLogin(role: RoleEnum): TestUser {
-        val user = User()
-        user.firstName = "Test ${role.name}"
-        user.phone = randomPhone()
-        user.passwordHash = passwordEncoder.encode(TEST_PASSWORD)
-        user.role = role
+        val user = User(
+            firstName = "Test ${role.name}",
+            lastName = null,
+            email = null,
+            phone = randomPhone(),
+            passwordHash = passwordEncoder.encode(TEST_PASSWORD),
+            role = role,
+        )
         val saved = userRepository.save(user)
         return TestUser(saved, login(saved.phone, TEST_PASSWORD))
     }
@@ -94,11 +109,14 @@ abstract class IntegrationTestBase {
         token?.let { header(HttpHeaders.AUTHORIZATION, "Bearer $it") }
     }
 
+    // ---------- Товары и склад ----------
+
     protected fun createProduct(price: String = "100.00", quantity: Int = 10): UUID {
-        val product = Product()
-        product.name = "Test product ${UUID.randomUUID()}"
-        product.price = BigDecimal(price)
-        product.category = CategoryEnum.GROCERY
+        val product = Product(
+            name = "Test product ${UUID.randomUUID()}",
+            price = BigDecimal(price),
+            category = CategoryEnum.GROCERY,
+        )
         val id = requireNotNull(productService.create(product).id)
         if (quantity > 0) stockService.addStock(id, quantity, null)
         return id
@@ -106,6 +124,8 @@ abstract class IntegrationTestBase {
 
     protected fun stockOf(productId: UUID): Stock =
         requireNotNull(stockRepository.findByProductId(productId))
+
+    // ---------- Заказы ----------
 
     protected fun orderRequest(
         items: List<Pair<UUID, Int>>,

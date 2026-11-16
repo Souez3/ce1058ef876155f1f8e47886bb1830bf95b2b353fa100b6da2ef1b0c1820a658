@@ -72,28 +72,34 @@ class ProductService(
     }
 
     fun update(productId: UUID, patch: ProductPatch): Product {
-        val product = findById(productId)
+        val current = findById(productId)
 
         patch.name?.let { newName ->
             require(newName.isNotBlank()) { "Product name must not be blank" }
-            if (!product.name.equals(newName, ignoreCase = true)
+            if (!current.name.equals(newName, ignoreCase = true)
                 && productRepository.existsByNameIgnoreCase(newName)
             ) {
                 throw IllegalArgumentException("Product with name '$newName' already exists")
             }
-            product.name = newName
         }
-        patch.description?.let { product.description = it }
-        patch.pictureUrl?.let { product.pictureUrl = it }
         patch.price?.let { newPrice ->
             require(newPrice > BigDecimal.ZERO) { "Product price must be positive" }
-            product.price = newPrice
         }
-        patch.category?.let { product.category = it }
-        patch.subCategory?.let { product.subCategory = it }
+        val updated = Product(
+            name = patch.name ?: current.name,
+            price = patch.price ?: current.price,
+            category = patch.category ?: current.category,
+            description = patch.description ?: current.description,
+            pictureUrl = patch.pictureUrl ?: current.pictureUrl,
+            subCategory = patch.subCategory ?: current.subCategory,
+        )
+        validateSubcategory(updated.category, updated.subCategory)
 
-        validateSubcategory(product.category, product.subCategory)
-        return productRepository.save(product)
+        updated.id = current.id
+        updated.createdAt = current.createdAt
+        updated.removed = current.removed
+
+        return productRepository.save(updated)
     }
 
     fun deleteById(productId: UUID) {
