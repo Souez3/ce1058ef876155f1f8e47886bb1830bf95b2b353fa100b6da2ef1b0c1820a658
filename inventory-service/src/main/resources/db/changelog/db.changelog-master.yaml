@@ -5,3 +5,5 @@ databaseChangeLog:
       file: db/changelog/changes/002-demo-data.yaml
   - include:
       file: db/changelog/changes/004-kafka-saga.yaml
+  - include:
+      file: db/changelog/changes/005-stock-lifecycle.yaml

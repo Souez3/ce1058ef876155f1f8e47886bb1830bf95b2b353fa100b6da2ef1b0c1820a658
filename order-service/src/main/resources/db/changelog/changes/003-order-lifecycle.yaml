@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-order-lifecycle
+      author: dev
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE orders DROP CONSTRAINT orders_status_check;
+              ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK (status IN (
+                  'PENDING','REJECTED','CREATED','PAID','CANCEL_PENDING','ASSEMBLY_PENDING',
+                  'ASSEMBLED','SHIPPED','DELIVERED','COMPLETED','CANCELLED'
+              ));
+              ALTER TABLE orders ADD COLUMN pending_stock_command_id uuid;
+              ALTER TABLE orders ADD COLUMN previous_status varchar(255);
+              ALTER TABLE orders ADD CONSTRAINT orders_pending_stock_check CHECK (
+                  (status IN ('CANCEL_PENDING','ASSEMBLY_PENDING') AND pending_stock_command_id IS NOT NULL
+                      AND previous_status IS NOT NULL AND previous_status IN ('CREATED','PAID'))
+                  OR (status NOT IN ('CANCEL_PENDING','ASSEMBLY_PENDING') AND pending_stock_command_id IS NULL AND previous_status IS NULL)
+              );

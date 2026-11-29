@@ -26,6 +26,8 @@ class JwtAuthenticationFilter(
             .verifyWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(base64Secret)))
             .build()
 
+    override fun shouldNotFilterAsyncDispatch(): Boolean = false
+
     override fun doFilterInternal(
         request: HttpServletRequest,
         response: HttpServletResponse,

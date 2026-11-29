@@ -3,3 +3,7 @@ databaseChangeLog:
       file: db/changelog/changes/001-order.yaml
   - include:
       file: db/changelog/changes/002-kafka-saga.yaml
+  - include:
+      file: db/changelog/changes/003-order-lifecycle.yaml
+  - include:
+      file: db/changelog/changes/004-order-edit.yaml

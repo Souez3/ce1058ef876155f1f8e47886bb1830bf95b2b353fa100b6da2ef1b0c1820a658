@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-stock-lifecycle
+      author: dev
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE stock_reservation DROP CONSTRAINT stock_reservation_status_check;
+              ALTER TABLE stock_reservation ADD CONSTRAINT stock_reservation_status_check CHECK (status IN ('RESERVED','REJECTED','RELEASED','CONSUMED'));

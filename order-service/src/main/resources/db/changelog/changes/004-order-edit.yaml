@@ -1,0 +1,25 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-order-edit
+      author: dev
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE orders DROP CONSTRAINT orders_status_check;
+              ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK (status IN (
+                  'PENDING','REJECTED','CREATED','PAID','CANCEL_PENDING','ASSEMBLY_PENDING','EDIT_PENDING',
+                  'ASSEMBLED','SHIPPED','DELIVERED','COMPLETED','CANCELLED'
+              ));
+              ALTER TABLE orders DROP CONSTRAINT orders_pending_stock_check;
+              ALTER TABLE orders ADD CONSTRAINT orders_pending_stock_check CHECK (
+                  (status IN ('CANCEL_PENDING','ASSEMBLY_PENDING','EDIT_PENDING') AND pending_stock_command_id IS NOT NULL
+                      AND previous_status IS NOT NULL AND previous_status IN ('CREATED','PAID'))
+                  OR (status NOT IN ('CANCEL_PENDING','ASSEMBLY_PENDING','EDIT_PENDING')
+                      AND pending_stock_command_id IS NULL AND previous_status IS NULL)
+              );
+              CREATE TABLE pending_order_edit (
+                  order_id uuid PRIMARY KEY REFERENCES orders(id),
+                  command_id uuid NOT NULL UNIQUE,
+                  items text NOT NULL,
+                  total_price numeric(10,2) NOT NULL
+              );
