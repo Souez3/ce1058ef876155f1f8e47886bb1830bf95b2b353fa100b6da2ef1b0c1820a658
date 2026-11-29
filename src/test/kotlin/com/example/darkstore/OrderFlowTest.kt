@@ -10,7 +10,6 @@ import org.springframework.test.web.servlet.put
 import java.math.BigDecimal
 
 class OrderFlowTest : IntegrationTestBase() {
-
     // 1
     @Test
     fun `guest order with card reserves stock and total is calculated by server`() {
@@ -95,7 +94,8 @@ class OrderFlowTest : IntegrationTestBase() {
 
         changeStatus(orderId, "SHIPPED", admin).andExpect { status { isConflict() } }
 
-        mockMvc.get("/api/v1/orders/$orderId") { auth(admin) }
+        mockMvc
+            .get("/api/v1/orders/$orderId") { auth(admin) }
             .andExpect { jsonPath("$.status") { value("CREATED") } }
     }
 
@@ -121,15 +121,18 @@ class OrderFlowTest : IntegrationTestBase() {
         val stranger = createUserAndLogin(RoleEnum.CLIENT)
         val orderId = createOrder(owner.token, listOf(productId to 2))["id"].asText()
 
-        mockMvc.patch("/api/v1/orders/my/$orderId/cancel") { auth(stranger.token) }
+        mockMvc
+            .patch("/api/v1/orders/my/$orderId/cancel") { auth(stranger.token) }
             .andExpect { status { isForbidden() } }
         assertEquals(2, stockOf(productId).reservedQuantity)
 
-        mockMvc.patch("/api/v1/orders/my/$orderId/cancel") { auth(owner.token) }
+        mockMvc
+            .patch("/api/v1/orders/my/$orderId/cancel") { auth(owner.token) }
             .andExpect { status { isNoContent() } }
         assertEquals(0, stockOf(productId).reservedQuantity)
 
-        mockMvc.get("/api/v1/orders/$orderId") { auth(owner.token) }
+        mockMvc
+            .get("/api/v1/orders/$orderId") { auth(owner.token) }
             .andExpect { jsonPath("$.status") { value("CANCELLED") } }
     }
 
@@ -144,34 +147,38 @@ class OrderFlowTest : IntegrationTestBase() {
         val admin = adminToken()
 
         // A: 2 -> 5, добавляем B x1
-        mockMvc.put("/api/v1/orders/$orderId/items") {
-            contentType = MediaType.APPLICATION_JSON
-            content = json(
-                mapOf(
-                    "items" to listOf(
-                        mapOf("orderItemId" to itemAId, "productId" to productA, "quantity" to 5),
-                        mapOf("productId" to productB, "quantity" to 1),
+        mockMvc
+            .put("/api/v1/orders/$orderId/items") {
+                contentType = MediaType.APPLICATION_JSON
+                content =
+                    json(
+                        mapOf(
+                            "items" to
+                                listOf(
+                                    mapOf("orderItemId" to itemAId, "productId" to productA, "quantity" to 5),
+                                    mapOf("productId" to productB, "quantity" to 1),
+                                ),
+                        ),
                     )
-                )
-            )
-            auth(admin)
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.totalPrice") { value(550.0) }
-        }
+                auth(admin)
+            }.andExpect {
+                status { isOk() }
+                jsonPath("$.totalPrice") { value(550.0) }
+            }
         assertEquals(5, stockOf(productA).reservedQuantity)
         assertEquals(1, stockOf(productB).reservedQuantity)
 
         // удаляем A, передавая только orderItemId
-        mockMvc.put("/api/v1/orders/$orderId/items") {
-            contentType = MediaType.APPLICATION_JSON
-            content = json(mapOf("items" to listOf(mapOf("orderItemId" to itemAId, "remove" to true))))
-            auth(admin)
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.items.length()") { value(1) }
-            jsonPath("$.totalPrice") { value(50.0) }
-        }
+        mockMvc
+            .put("/api/v1/orders/$orderId/items") {
+                contentType = MediaType.APPLICATION_JSON
+                content = json(mapOf("items" to listOf(mapOf("orderItemId" to itemAId, "remove" to true))))
+                auth(admin)
+            }.andExpect {
+                status { isOk() }
+                jsonPath("$.items.length()") { value(1) }
+                jsonPath("$.totalPrice") { value(50.0) }
+            }
         assertEquals(0, stockOf(productA).reservedQuantity)
         assertEquals(1, stockOf(productB).reservedQuantity)
     }

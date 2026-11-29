@@ -1,1 +1,6 @@
 rootProject.name = 'darkstore'
+
+include 'identity-service'
+include 'inventory-service'
+include 'order-service'
+include 'contracts'

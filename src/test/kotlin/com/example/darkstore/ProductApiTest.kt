@@ -14,12 +14,16 @@ import java.math.BigDecimal
 import java.util.UUID
 
 class ProductApiTest : IntegrationTestBase() {
-
-    private fun createNamed(name: String, price: String, category: CategoryEnum): UUID =
+    private fun createNamed(
+        name: String,
+        price: String,
+        category: CategoryEnum,
+    ): UUID =
         requireNotNull(
-            productService.create(
-                Product(name = name, price = BigDecimal(price), category = category)
-            ).id
+            productService
+                .create(
+                    Product(name = name, price = BigDecimal(price), category = category),
+                ).id,
         )
 
     // 16
@@ -32,26 +36,29 @@ class ProductApiTest : IntegrationTestBase() {
         createNamed("$tag expensive", "300.00", CategoryEnum.GROCERY)
         val removed = createNamed("$tag removed", "150.00", CategoryEnum.GROCERY)
 
-        mockMvc.delete("/api/v1/products/$removed") { auth(adminToken()) }
+        mockMvc
+            .delete("/api/v1/products/$removed") { auth(adminToken()) }
             .andExpect { status { isNoContent() } }
 
-        mockMvc.get("/api/v1/products") {
-            param("search", tag)
-            param("minPrice", "100")
-            param("maxPrice", "200")
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.totalElements") { value(1) }
-            jsonPath("$.content[0].id") { value(middle.toString()) }
-        }
+        mockMvc
+            .get("/api/v1/products") {
+                param("search", tag)
+                param("minPrice", "100")
+                param("maxPrice", "200")
+            }.andExpect {
+                status { isOk() }
+                jsonPath("$.totalElements") { value(1) }
+                jsonPath("$.content[0].id") { value(middle.toString()) }
+            }
 
-        mockMvc.get("/api/v1/products") {
-            param("search", tag)
-            param("category", "DRINKS")
-        }.andExpect {
-            jsonPath("$.totalElements") { value(1) }
-            jsonPath("$.content[0].id") { value(middle.toString()) }
-        }
+        mockMvc
+            .get("/api/v1/products") {
+                param("search", tag)
+                param("category", "DRINKS")
+            }.andExpect {
+                jsonPath("$.totalElements") { value(1) }
+                jsonPath("$.content[0].id") { value(middle.toString()) }
+            }
 
         mockMvc.get("/api/v1/products/$removed").andExpect { status { isNotFound() } }
     }
@@ -61,63 +68,71 @@ class ProductApiTest : IntegrationTestBase() {
     fun `only manager can create product and input is validated`() {
         val manager = createUserAndLogin(RoleEnum.MANAGER)
         val client = createUserAndLogin(RoleEnum.CLIENT)
-        val body = json(
-            mapOf("name" to "New ${UUID.randomUUID()}", "price" to 199.90, "category" to "SNACKS")
-        )
+        val body =
+            json(
+                mapOf("name" to "New ${UUID.randomUUID()}", "price" to 199.90, "category" to "SNACKS"),
+            )
 
-        mockMvc.post("/api/v1/products") {
-            contentType = MediaType.APPLICATION_JSON
-            content = body
-            auth(client.token)
-        }.andExpect { status { isForbidden() } }
+        mockMvc
+            .post("/api/v1/products") {
+                contentType = MediaType.APPLICATION_JSON
+                content = body
+                auth(client.token)
+            }.andExpect { status { isForbidden() } }
 
-        mockMvc.post("/api/v1/products") {
-            contentType = MediaType.APPLICATION_JSON
-            content = body
-            auth(manager.token)
-        }.andExpect { status { isCreated() } }
+        mockMvc
+            .post("/api/v1/products") {
+                contentType = MediaType.APPLICATION_JSON
+                content = body
+                auth(manager.token)
+            }.andExpect { status { isCreated() } }
 
         // нет обязательного поля: ловит Jackson, имя поля возвращается в fieldErrors
-        mockMvc.post("/api/v1/products") {
-            contentType = MediaType.APPLICATION_JSON
-            content = json(mapOf("price" to 100, "category" to "SNACKS"))
-            auth(manager.token)
-        }.andExpect {
-            status { isBadRequest() }
-            jsonPath("$.fieldErrors.name") { exists() }
-        }
+        mockMvc
+            .post("/api/v1/products") {
+                contentType = MediaType.APPLICATION_JSON
+                content = json(mapOf("price" to 100, "category" to "SNACKS"))
+                auth(manager.token)
+            }.andExpect {
+                status { isBadRequest() }
+                jsonPath("$.fieldErrors.name") { exists() }
+            }
 
         // поле есть, но значение невалидно: ловит Bean Validation
-        mockMvc.post("/api/v1/products") {
-            contentType = MediaType.APPLICATION_JSON
-            content = json(mapOf("name" to "Bad ${UUID.randomUUID()}", "price" to -5, "category" to "SNACKS"))
-            auth(manager.token)
-        }.andExpect {
-            status { isBadRequest() }
-            jsonPath("$.fieldErrors.price") { exists() }
-        }
+        mockMvc
+            .post("/api/v1/products") {
+                contentType = MediaType.APPLICATION_JSON
+                content = json(mapOf("name" to "Bad ${UUID.randomUUID()}", "price" to -5, "category" to "SNACKS"))
+                auth(manager.token)
+            }.andExpect {
+                status { isBadRequest() }
+                jsonPath("$.fieldErrors.price") { exists() }
+            }
     }
 
     // 18
     @Test
     fun `subcategory must belong to category`() {
-        mockMvc.post("/api/v1/products") {
-            contentType = MediaType.APPLICATION_JSON
-            content = json(
-                mapOf(
-                    "name" to "Wrong ${UUID.randomUUID()}",
-                    "price" to 100,
-                    "category" to "DRINKS",
-                    "subCategory" to "MILK",
-                )
-            )
-            auth(adminToken())
-        }.andExpect { status { isBadRequest() } }
+        mockMvc
+            .post("/api/v1/products") {
+                contentType = MediaType.APPLICATION_JSON
+                content =
+                    json(
+                        mapOf(
+                            "name" to "Wrong ${UUID.randomUUID()}",
+                            "price" to 100,
+                            "category" to "DRINKS",
+                            "subCategory" to "MILK",
+                        ),
+                    )
+                auth(adminToken())
+            }.andExpect { status { isBadRequest() } }
 
-        mockMvc.get("/api/v1/products") {
-            param("category", "DRINKS")
-            param("subcategory", "MILK")
-        }.andExpect { status { isBadRequest() } }
+        mockMvc
+            .get("/api/v1/products") {
+                param("category", "DRINKS")
+                param("subcategory", "MILK")
+            }.andExpect { status { isBadRequest() } }
     }
 
     @Test
@@ -125,20 +140,22 @@ class ProductApiTest : IntegrationTestBase() {
         val manager = createUserAndLogin(RoleEnum.MANAGER)
         val productId = createProduct(price = "100.00", quantity = 5)
 
-        mockMvc.patch("/api/v1/products/$productId") {
-            contentType = MediaType.APPLICATION_JSON
-            content = json(mapOf("price" to 150.50))
-            auth(manager.token)
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.price") { value(150.5) }
-            jsonPath("$.category") { value("GROCERY") }
-            // createdAt перенесён, а не затёрт
-            jsonPath("$.createdAt") { exists() }
-        }
+        mockMvc
+            .patch("/api/v1/products/$productId") {
+                contentType = MediaType.APPLICATION_JSON
+                content = json(mapOf("price" to 150.50))
+                auth(manager.token)
+            }.andExpect {
+                status { isOk() }
+                jsonPath("$.price") { value(150.5) }
+                jsonPath("$.category") { value("GROCERY") }
+                // createdAt перенесён, а не затёрт
+                jsonPath("$.createdAt") { exists() }
+            }
 
         // изменение действительно сохранилось в БД
-        mockMvc.get("/api/v1/products/$productId")
+        mockMvc
+            .get("/api/v1/products/$productId")
             .andExpect { jsonPath("$.price") { value(150.5) } }
 
         // склад по-прежнему привязан к тому же товару

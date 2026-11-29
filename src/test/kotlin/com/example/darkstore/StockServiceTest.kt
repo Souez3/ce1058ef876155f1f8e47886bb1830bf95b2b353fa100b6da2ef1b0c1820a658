@@ -9,7 +9,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class StockServiceTest : IntegrationTestBase() {
-
     // 10
     @Test
     fun `cannot reserve more than available`() {
@@ -38,17 +37,20 @@ class StockServiceTest : IntegrationTestBase() {
 
         // Все потоки стартуют одновременно. Победит один: остальные получат
         // либо конфликт версии (@Version), либо "Not enough stock"
-        val results = (1..threads).map {
-            pool.submit(Callable {
-                startSignal.await()
-                try {
-                    stockService.reserve(productId, 1)
-                    true
-                } catch (e: Exception) {
-                    false
-                }
-            })
-        }
+        val results =
+            (1..threads).map {
+                pool.submit(
+                    Callable {
+                        startSignal.await()
+                        try {
+                            stockService.reserve(productId, 1)
+                            true
+                        } catch (e: Exception) {
+                            false
+                        }
+                    },
+                )
+            }
         startSignal.countDown()
 
         val successes = results.count { it.get(10, TimeUnit.SECONDS) }

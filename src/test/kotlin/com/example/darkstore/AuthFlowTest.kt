@@ -7,15 +7,18 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 
 class AuthFlowTest : IntegrationTestBase() {
-
-    private fun register(phone: String = randomPhone()): JsonNode = read(
-        mockMvc.post("/api/v1/auth/register") {
-            contentType = MediaType.APPLICATION_JSON
-            content = json(
-                mapOf("firstName" to "Иван", "phone" to phone, "password" to TEST_PASSWORD)
-            )
-        }.andExpect { status { isCreated() } }.andReturn()
-    )
+    private fun register(phone: String = randomPhone()): JsonNode =
+        read(
+            mockMvc
+                .post("/api/v1/auth/register") {
+                    contentType = MediaType.APPLICATION_JSON
+                    content =
+                        json(
+                            mapOf("firstName" to "Иван", "phone" to phone, "password" to TEST_PASSWORD),
+                        )
+                }.andExpect { status { isCreated() } }
+                .andReturn(),
+        )
 
     private fun refresh(refreshToken: String) =
         mockMvc.post("/api/v1/auth/refresh") {
@@ -29,7 +32,8 @@ class AuthFlowTest : IntegrationTestBase() {
         val phone = randomPhone()
         val registered = register(phone)
 
-        mockMvc.get("/api/v1/users/me") { auth(registered["accessToken"].asText()) }
+        mockMvc
+            .get("/api/v1/users/me") { auth(registered["accessToken"].asText()) }
             .andExpect {
                 status { isOk() }
                 jsonPath("$.phone") { value(phone) }
@@ -37,7 +41,8 @@ class AuthFlowTest : IntegrationTestBase() {
             }
 
         val loginToken = login(phone, TEST_PASSWORD)
-        mockMvc.get("/api/v1/users/me") { auth(loginToken) }
+        mockMvc
+            .get("/api/v1/users/me") { auth(loginToken) }
             .andExpect { status { isOk() } }
     }
 
@@ -48,13 +53,14 @@ class AuthFlowTest : IntegrationTestBase() {
         register(phone)
 
         for (credentials in listOf(phone to "wrong-password", randomPhone() to TEST_PASSWORD)) {
-            mockMvc.post("/api/v1/auth/login") {
-                contentType = MediaType.APPLICATION_JSON
-                content = json(mapOf("phone" to credentials.first, "password" to credentials.second))
-            }.andExpect {
-                status { isUnauthorized() }
-                jsonPath("$.message") { value("Invalid phone or password") }
-            }
+            mockMvc
+                .post("/api/v1/auth/login") {
+                    contentType = MediaType.APPLICATION_JSON
+                    content = json(mapOf("phone" to credentials.first, "password" to credentials.second))
+                }.andExpect {
+                    status { isUnauthorized() }
+                    jsonPath("$.message") { value("Invalid phone or password") }
+                }
         }
     }
 
@@ -63,7 +69,8 @@ class AuthFlowTest : IntegrationTestBase() {
     fun `protected endpoints require token`() {
         mockMvc.get("/api/v1/users/me").andExpect { status { isUnauthorized() } }
         mockMvc.get("/api/v1/orders/my").andExpect { status { isUnauthorized() } }
-        mockMvc.get("/api/v1/users/me") { auth("garbage.token.value") }
+        mockMvc
+            .get("/api/v1/users/me") { auth("garbage.token.value") }
             .andExpect { status { isUnauthorized() } }
     }
 
@@ -72,9 +79,10 @@ class AuthFlowTest : IntegrationTestBase() {
     fun `reused refresh token revokes all user tokens`() {
         val firstRefresh = register()["refreshToken"].asText()
 
-        val secondRefresh = read(
-            refresh(firstRefresh).andExpect { status { isOk() } }.andReturn()
-        )["refreshToken"].asText()
+        val secondRefresh =
+            read(
+                refresh(firstRefresh).andExpect { status { isOk() } }.andReturn(),
+            )["refreshToken"].asText()
 
         // повторное использование старого токена: подозрение на кражу
         refresh(firstRefresh).andExpect { status { isUnauthorized() } }
@@ -86,10 +94,11 @@ class AuthFlowTest : IntegrationTestBase() {
     fun `refresh token does not work after logout`() {
         val refreshToken = register()["refreshToken"].asText()
 
-        mockMvc.post("/api/v1/auth/logout") {
-            contentType = MediaType.APPLICATION_JSON
-            content = json(mapOf("refreshToken" to refreshToken))
-        }.andExpect { status { isNoContent() } }
+        mockMvc
+            .post("/api/v1/auth/logout") {
+                contentType = MediaType.APPLICATION_JSON
+                content = json(mapOf("refreshToken" to refreshToken))
+            }.andExpect { status { isNoContent() } }
 
         refresh(refreshToken).andExpect { status { isUnauthorized() } }
     }
