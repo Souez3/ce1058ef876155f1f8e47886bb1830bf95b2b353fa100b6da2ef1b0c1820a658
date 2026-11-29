@@ -1,0 +1,44 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-inventory
+      author: dev
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE public.products (
+                  id uuid NOT NULL,
+                  price numeric(10,2) NOT NULL,
+                  removed boolean,
+                  sub_category varchar(64),
+                  created_at timestamp(6) with time zone,
+                  updated_at timestamp(6) with time zone,
+                  category character varying(255) NOT NULL,
+                  description character varying(255),
+                  name character varying(255) NOT NULL,
+                  picture_url character varying(255),
+                  CONSTRAINT products_pkey PRIMARY KEY (id),
+                  CONSTRAINT products_name_key UNIQUE (name),
+                  CONSTRAINT products_category_check CHECK (
+                      category::text = ANY (ARRAY[
+                          'DIARY','BAKERY','DRINKS','SNACKS',
+                          'MEAT','GROCERY','VEGETABLES','FREEZINGS','DISHES'
+                      ]::text[])
+                  )
+              );
+              CREATE TABLE public.stock (
+                  id uuid NOT NULL,
+                  purchase_price numeric(38,2) NOT NULL,
+                  quantity integer NOT NULL,
+                  reserved_quantity integer NOT NULL,
+                  removed boolean,
+                  created_at timestamp(6) with time zone,
+                  updated_at timestamp(6) with time zone,
+                  version bigint NOT NULL,
+                  product_id uuid NOT NULL,
+                  CONSTRAINT stock_pkey PRIMARY KEY (id),
+                  CONSTRAINT stock_product_id_key UNIQUE (product_id),
+                  CONSTRAINT fk_stock_product FOREIGN KEY (product_id)
+                      REFERENCES public.products(id)
+              );
+              CREATE INDEX idx_products_category ON public.products(category);
+              CREATE INDEX idx_products_sub_category ON public.products(sub_category);

@@ -1,0 +1,33 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-identity
+      author: dev
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE public.users (
+                  id uuid PRIMARY KEY,
+                  removed boolean NOT NULL DEFAULT false,
+                  created_at timestamp(6) with time zone NOT NULL,
+                  updated_at timestamp(6) with time zone NOT NULL,
+                  email varchar(255) UNIQUE,
+                  first_name varchar(255) NOT NULL,
+                  last_name varchar(255),
+                  phone varchar(255) NOT NULL UNIQUE,
+                  password_hash varchar(100) NOT NULL,
+                  role varchar(255) NOT NULL,
+                  CONSTRAINT users_role_check CHECK (role IN (
+                      'SYSTEM_ADMIN','MANAGER','CLIENT','WAREHOUSE_STAFF','COURIER'
+                  ))
+              );
+              CREATE TABLE public.refresh_token (
+                  id uuid PRIMARY KEY,
+                  removed boolean NOT NULL DEFAULT false,
+                  created_at timestamp(6) with time zone NOT NULL,
+                  updated_at timestamp(6) with time zone NOT NULL,
+                  user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+                  token varchar(128) NOT NULL UNIQUE,
+                  expires_at timestamp(6) with time zone NOT NULL,
+                  revoked boolean NOT NULL DEFAULT false
+              );
+              CREATE INDEX idx_refresh_token_user ON public.refresh_token(user_id);

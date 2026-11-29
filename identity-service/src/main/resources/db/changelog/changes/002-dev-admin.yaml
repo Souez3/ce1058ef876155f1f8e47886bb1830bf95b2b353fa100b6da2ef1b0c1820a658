@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-dev-admin
+      context: "@dev"
+      author: dev
+      # Демо-админ ТОЛЬКО для разработки. Пароль: admin123
+      # В проде удалить changeset или переопределить пароль первым делом.
+      changes:
+        - sql:
+            splitStatements: false
+            sql: |
+              INSERT INTO public.users
+                  (id, first_name, last_name, phone, email, password_hash, role,
+                   removed, created_at, updated_at)
+              VALUES
+                  ('a0000000-0000-0000-0000-000000000001',
+                   'Admin', 'Local',
+                   '+70000000001',
+                   'admin@darkstore.local',
+                   '$2b$10$/FvpqZ0Z3nU04MDGZSy9AO36XxW9zkVOnk5DlFD60Lt/Fj.yO408W',
+                   'SYSTEM_ADMIN',
+                   false, now(), now());

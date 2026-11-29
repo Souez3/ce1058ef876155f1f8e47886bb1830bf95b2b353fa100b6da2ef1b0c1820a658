@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://set-by-testcontainers
+    username: set-by-testcontainers
+    password: set-by-testcontainers
+
+app:
+  grpc:
+    port: 0
+    bind-address: 127.0.0.1
+  security:
+    jwt:
+      secret: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA

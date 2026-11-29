@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package darkstore.inventory.v1;
+option java_package = "com.example.darkstore.contracts.inventory";
+option java_multiple_files = true;
+
+service InventoryRpc {
+  rpc GetProducts(GetProductsRequest) returns (GetProductsResponse);
+}
+
+message GetProductsRequest {
+  repeated string product_ids = 1;
+}
+
+message ProductSnapshot {
+  string product_id = 1;
+  string name = 2;
+  string price = 3;
+}
+
+message GetProductsResponse {
+  repeated ProductSnapshot products = 1;
+}
