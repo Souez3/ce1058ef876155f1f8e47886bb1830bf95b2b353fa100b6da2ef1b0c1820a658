@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-kafka-saga
+      author: dev
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE inbox (
+                  event_id uuid PRIMARY KEY,
+                  processed_at timestamp with time zone NOT NULL DEFAULT now()
+              );
+              ALTER TABLE orders ADD COLUMN rejection_reason varchar(500);

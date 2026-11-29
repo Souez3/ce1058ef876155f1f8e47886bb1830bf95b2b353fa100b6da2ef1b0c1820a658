@@ -5,6 +5,8 @@ spring:
     password: set-by-testcontainers
 
 app:
+  kafka:
+    enabled: false
   grpc:
     port: 0
     bind-address: 127.0.0.1

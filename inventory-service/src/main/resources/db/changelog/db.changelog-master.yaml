@@ -3,3 +3,5 @@ databaseChangeLog:
       file: db/changelog/changes/001-inventory.yaml
   - include:
       file: db/changelog/changes/002-demo-data.yaml
+  - include:
+      file: db/changelog/changes/004-kafka-saga.yaml

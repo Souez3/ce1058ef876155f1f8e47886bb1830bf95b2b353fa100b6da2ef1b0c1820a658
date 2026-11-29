@@ -1,0 +1,30 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-kafka-saga
+      author: dev
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE inbox (
+                  event_id uuid PRIMARY KEY,
+                  processed_at timestamp with time zone NOT NULL DEFAULT now()
+              );
+              CREATE TABLE outbox (
+                  id uuid PRIMARY KEY, aggregate_id uuid NOT NULL,
+                  event_type varchar(100) NOT NULL, payload text NOT NULL,
+                  created_at timestamp with time zone NOT NULL DEFAULT now(),
+                  published_at timestamp with time zone, attempts integer NOT NULL DEFAULT 0
+              );
+              CREATE INDEX idx_outbox_unpublished ON outbox(created_at) WHERE published_at IS NULL;
+              CREATE TABLE stock_reservation (
+                  order_id uuid PRIMARY KEY,
+                  command_id uuid NOT NULL UNIQUE,
+                  status varchar(20) NOT NULL CHECK (status IN ('RESERVED','REJECTED')),
+                  reason varchar(500)
+              );
+              CREATE TABLE stock_reservation_item (
+                  order_id uuid NOT NULL REFERENCES stock_reservation(order_id),
+                  product_id uuid NOT NULL REFERENCES products(id),
+                  quantity integer NOT NULL CHECK (quantity > 0),
+                  PRIMARY KEY (order_id, product_id)
+              );
