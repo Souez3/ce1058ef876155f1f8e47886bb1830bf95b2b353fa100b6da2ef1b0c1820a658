@@ -1,4 +1,9 @@
 spring:
+  task:
+    scheduling:
+      shutdown:
+        await-termination: true
+        await-termination-period: 30s
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
     producer:
@@ -52,6 +57,7 @@ spring:
     default-property-inclusion: non_null
 
 app:
+  internal-grpc-token: ${GRPC_INTERNAL_TOKEN}
   grpc:
     port: ${GRPC_PORT:9092}
     bind-address: ${GRPC_BIND_ADDRESS:127.0.0.1}
@@ -75,3 +81,12 @@ logging:
     root: INFO
     com.example.darkstore: ${APP_LOG_LEVEL:INFO}
     org.springframework.security: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

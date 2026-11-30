@@ -5,6 +5,7 @@ spring:
     password: set-by-testcontainers
 
 app:
+  internal-grpc-token: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
   kafka:
     enabled: false
   grpc:

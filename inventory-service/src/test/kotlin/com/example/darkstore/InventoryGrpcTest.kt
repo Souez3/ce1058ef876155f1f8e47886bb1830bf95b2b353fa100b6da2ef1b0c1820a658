@@ -2,6 +2,7 @@ package com.example.darkstore
 
 import com.example.darkstore.contracts.inventory.GetProductsRequest
 import com.example.darkstore.contracts.inventory.InventoryRpcGrpcKt
+import com.example.darkstore.contracts.security.InternalGrpcAuth
 import com.example.darkstore.presentation.grpc.GrpcServer
 import io.grpc.ManagedChannelBuilder
 import io.grpc.Status
@@ -19,10 +20,38 @@ class InventoryGrpcTest : IntegrationTestBase() {
     private lateinit var grpcServer: GrpcServer
 
     @Test
+    fun `missing and incorrect service credentials are rejected`() {
+        for (token in listOf(null, "b".repeat(64))) {
+            val builder = ManagedChannelBuilder.forAddress("127.0.0.1", grpcServer.port).usePlaintext()
+            if (token != null) builder.intercept(InternalGrpcAuth.clientInterceptor(token))
+            val channel = builder.build()
+            try {
+                val error =
+                    assertThrows<StatusException> {
+                        runBlocking {
+                            InventoryRpcGrpcKt
+                                .InventoryRpcCoroutineStub(channel)
+                                .withDeadlineAfter(5, TimeUnit.SECONDS)
+                                .getProducts(GetProductsRequest.newBuilder().addProductIds(UUID.randomUUID().toString()).build())
+                        }
+                    }
+                assertEquals(Status.Code.UNAUTHENTICATED, error.status.code)
+            } finally {
+                channel.shutdownNow().awaitTermination(5, TimeUnit.SECONDS)
+            }
+        }
+    }
+
+    @Test
     fun `get product batch over grpc and reject unknown product`() {
         val first = createProduct(price = "100.25")
         val second = createProduct(price = "20.00")
-        val channel = ManagedChannelBuilder.forAddress("127.0.0.1", grpcServer.port).usePlaintext().build()
+        val channel =
+            ManagedChannelBuilder
+                .forAddress("127.0.0.1", grpcServer.port)
+                .usePlaintext()
+                .intercept(InternalGrpcAuth.clientInterceptor("a".repeat(64)))
+                .build()
         try {
             val stub = InventoryRpcGrpcKt.InventoryRpcCoroutineStub(channel)
             val response =

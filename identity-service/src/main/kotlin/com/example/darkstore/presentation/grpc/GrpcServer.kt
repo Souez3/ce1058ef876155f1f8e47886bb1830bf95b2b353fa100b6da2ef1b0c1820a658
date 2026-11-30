@@ -1,5 +1,6 @@
 package com.example.darkstore.presentation.grpc
 
+import com.example.darkstore.contracts.security.InternalGrpcAuth
 import io.grpc.Server
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder
 import jakarta.annotation.PostConstruct
@@ -14,6 +15,7 @@ class GrpcServer(
     private val endpoint: IdentityGrpcEndpoint,
     @param:Value("\${app.grpc.port}") private val configuredPort: Int,
     @param:Value("\${app.grpc.bind-address:127.0.0.1}") private val bindAddress: String,
+    @param:Value("\${app.internal-grpc-token}") private val internalToken: String,
 ) {
     private lateinit var server: Server
 
@@ -26,6 +28,7 @@ class GrpcServer(
             NettyServerBuilder
                 .forAddress(InetSocketAddress(bindAddress, configuredPort))
                 .addService(endpoint)
+                .intercept(InternalGrpcAuth.serverInterceptor(internalToken))
                 .build()
                 .start()
     }

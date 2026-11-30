@@ -4,3 +4,12 @@
 .idea
 build
 *.iml
+**/.gradle
+**/build
+**/.kotlin
+**/.env
+**/.env.*
+**/.idea
+**/out
+**/__pycache__
+repomix-output.*

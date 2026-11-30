@@ -33,6 +33,8 @@ class SecurityConfig(
                 it.accessDeniedHandler(securityExceptionHandlers)
             }.authorizeHttpRequests { auth ->
                 auth
+                    .requestMatchers("/actuator/health")
+                    .permitAll()
                     .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/images/**", "/error")
                     .permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/products/**")

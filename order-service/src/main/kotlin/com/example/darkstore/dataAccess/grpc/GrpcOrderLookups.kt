@@ -9,6 +9,7 @@ import com.example.darkstore.contracts.identity.GetUserRequest
 import com.example.darkstore.contracts.identity.IdentityRpcGrpcKt
 import com.example.darkstore.contracts.inventory.GetProductsRequest
 import com.example.darkstore.contracts.inventory.InventoryRpcGrpcKt
+import com.example.darkstore.contracts.security.InternalGrpcAuth
 import io.grpc.ManagedChannel
 import io.grpc.ManagedChannelBuilder
 import io.grpc.Status
@@ -29,6 +30,7 @@ class GrpcOrderLookups(
     @Value("\${app.remote.inventory-host}") inventoryHost: String,
     @Value("\${app.remote.inventory-port}") inventoryPort: Int,
     @param:Value("\${app.remote.deadline-ms}") private val deadlineMs: Long,
+    @param:Value("\${app.internal-grpc-token}") private val internalToken: String,
 ) : OrderLookups {
     private val identityChannel = channel(identityHost, identityPort)
     private val inventoryChannel = channel(inventoryHost, inventoryPort)
@@ -60,7 +62,7 @@ class GrpcOrderLookups(
         call: suspend () -> T,
     ): T =
         try {
-            call()
+            retryGrpcRead(call)
         } catch (ex: StatusException) {
             throw mapError(service, userLookup, ex)
         } catch (ex: StatusRuntimeException) {
@@ -84,7 +86,12 @@ class GrpcOrderLookups(
     private fun channel(
         host: String,
         port: Int,
-    ): ManagedChannel = ManagedChannelBuilder.forAddress(host, port).usePlaintext().build()
+    ): ManagedChannel =
+        ManagedChannelBuilder
+            .forAddress(host, port)
+            .usePlaintext()
+            .intercept(InternalGrpcAuth.clientInterceptor(internalToken))
+            .build()
 
     @PreDestroy
     fun close() {

@@ -24,6 +24,7 @@ allOpen {
 }
 
 dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation project(':contracts')
     implementation 'io.grpc:grpc-netty-shaded:1.75.0'
 
