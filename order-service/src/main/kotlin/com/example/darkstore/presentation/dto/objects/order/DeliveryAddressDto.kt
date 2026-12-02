@@ -12,6 +12,6 @@ data class DeliveryAddressDto(
     val entrance: String? = null,
     val floor: String? = null,
     val apartment: String? = null,
-    // no need for MVP, no migration yet, value is accepted but not stored
+    // value is accepted but not stored
     val intercom: String? = null,
 )

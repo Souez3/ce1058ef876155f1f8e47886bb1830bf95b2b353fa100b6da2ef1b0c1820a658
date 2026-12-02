@@ -32,6 +32,7 @@ class JwtAuthenticationFilter(
         filterChain: FilterChain,
     ) {
         val header = request.getHeader("Authorization")
+
         if (header != null && header.startsWith("Bearer ") && SecurityContextHolder.getContext().authentication == null) {
             val authentication =
                 try {
@@ -47,10 +48,12 @@ class JwtAuthenticationFilter(
                 } catch (_: NullPointerException) {
                     null
                 }
+
             if (authentication != null) {
                 SecurityContextHolder.getContext().authentication = authentication
             }
         }
+
         filterChain.doFilter(request, response)
     }
 }

@@ -23,15 +23,18 @@ class IdentityGrpcEndpoint(
                 } catch (_: IllegalArgumentException) {
                     throw Status.INVALID_ARGUMENT.withDescription("Invalid user ID").asRuntimeException()
                 }
+
             val user =
                 try {
                     userService.findById(id)
                 } catch (_: EntityNotFoundException) {
                     throw Status.NOT_FOUND.withDescription("User not found").asRuntimeException()
                 }
+
             if (user.removed) {
                 throw Status.NOT_FOUND.withDescription("User not found").asRuntimeException()
             }
+
             UserSnapshot
                 .newBuilder()
                 .setUserId(id.toString())

@@ -54,10 +54,7 @@ class KafkaConfig {
 
     @Bean
     fun kafkaErrorHandler(kafka: KafkaTemplate<String, String>): DefaultErrorHandler {
-        val recoverer =
-            DeadLetterPublishingRecoverer(kafka).apply {
-                setFailIfSendResultIsError(true)
-            }
+        val recoverer = DeadLetterPublishingRecoverer(kafka)
         return DefaultErrorHandler(recoverer, FixedBackOff(2000L, 2L)).apply {
             addNotRetryableExceptions(JsonProcessingException::class.java)
             setBackOffFunction { _, ex -> kafkaRetryBackOff(ex) }

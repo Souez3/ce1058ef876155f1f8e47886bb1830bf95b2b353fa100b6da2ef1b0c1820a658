@@ -36,7 +36,9 @@ class GrpcServer(
     @PreDestroy
     fun stop() {
         if (!::server.isInitialized) return
+
         server.shutdown()
+
         try {
             if (!server.awaitTermination(20, TimeUnit.SECONDS)) {
                 server.shutdownNow()

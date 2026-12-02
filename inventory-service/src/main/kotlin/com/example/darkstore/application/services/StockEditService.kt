@@ -57,7 +57,7 @@ class StockEditService(
                 ).toMap()
         check(current.isNotEmpty()) { "Active reservation has no items" }
         val ids = (current.keys + target.keys).sorted()
-        // Lock and check all rows before modifying any of them.
+        // Lock and check all rows
         for (id in ids) {
             val old = current[id] ?: 0
             val delta = (target[id] ?: 0) - old

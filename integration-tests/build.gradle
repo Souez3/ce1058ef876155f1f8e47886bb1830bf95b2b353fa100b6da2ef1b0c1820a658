@@ -1,0 +1,32 @@
+plugins {
+    id 'org.jetbrains.kotlin.jvm'
+}
+
+kotlin {
+    jvmToolchain(21)
+}
+
+dependencies {
+    testImplementation platform('org.springframework.boot:spring-boot-dependencies:3.3.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'com.fasterxml.jackson.core:jackson-databind'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    workingDir rootProject.projectDir
+
+    // E2E tests require a running Compose stack and temporarily stop Inventory Service.
+    onlyIf('E2E tests explicitly enabled with -Pe2e=true') {
+        providers.gradleProperty('e2e').orNull == 'true'
+    }
+    // Always execute against the current state of the running stack.
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat 'full'
+    }
+}

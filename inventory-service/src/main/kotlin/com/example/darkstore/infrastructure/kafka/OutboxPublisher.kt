@@ -29,9 +29,16 @@ class OutboxPublisher(
                     SELECT id, aggregate_id, payload FROM outbox WHERE published_at IS NULL
                     ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED
                     """.trimIndent(),
-                    { rs, _ -> Pending(rs.getObject("id", UUID::class.java), rs.getString("aggregate_id"), rs.getString("payload")) },
-                ).firstOrNull() ?: return
+                ) { rs, _ ->
+                    Pending(
+                        rs.getObject("id", UUID::class.java),
+                        rs.getString("aggregate_id"),
+                        rs.getString("payload"),
+                    )
+                }.firstOrNull() ?: return
+
         jdbc.update("UPDATE outbox SET attempts = attempts + 1 WHERE id = ?", event.id)
+
         try {
             kafka.send(STOCK_RESULTS, event.key, event.payload).get(5, TimeUnit.SECONDS)
         } catch (ex: InterruptedException) {

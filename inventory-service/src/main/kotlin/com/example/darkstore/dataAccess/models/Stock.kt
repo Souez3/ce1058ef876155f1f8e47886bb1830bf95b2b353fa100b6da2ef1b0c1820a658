@@ -24,7 +24,6 @@ class Stock(
     @Column(nullable = false)
     var reservedQuantity: Int = 0
 
-    // вычисляемые остатки не хранятся в бд
     val availableQuantity: Int
         get() = quantity - reservedQuantity
 

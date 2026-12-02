@@ -7,6 +7,7 @@ COPY contracts/build.gradle contracts/build.gradle
 COPY identity-service/build.gradle identity-service/build.gradle
 COPY inventory-service/build.gradle inventory-service/build.gradle
 COPY order-service/build.gradle order-service/build.gradle
+COPY integration-tests/build.gradle integration-tests/build.gradle
 COPY contracts/src/main/ contracts/src/main/
 COPY inventory-service/src/main/ inventory-service/src/main/
 RUN --mount=type=cache,id=darkstore-gradle,target=/root/.gradle,sharing=locked \

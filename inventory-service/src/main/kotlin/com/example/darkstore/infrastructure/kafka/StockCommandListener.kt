@@ -23,6 +23,7 @@ class StockCommandListener(
     @KafkaListener(topics = [STOCK_COMMANDS])
     fun onCommand(payload: String) {
         val node = mapper.readTree(payload)
+
         if (node.has("targetItems")) {
             edits.apply(mapper.treeToValue(node, StockEditCommand::class.java))
         } else if (node.has("action")) {

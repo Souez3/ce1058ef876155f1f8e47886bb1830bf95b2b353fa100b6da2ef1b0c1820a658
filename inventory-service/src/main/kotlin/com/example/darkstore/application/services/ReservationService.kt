@@ -21,7 +21,7 @@ class ReservationService(
             command.items.size in 1..500 &&
                 command.items.all { it.quantity > 0 } &&
                 quantities.values.all { it <= Int.MAX_VALUE }
-        // Serialize commands for the same order even if a different event ID is delivered.
+        // Serialize commands for the same order even if a different event ID is delivered
         val inserted =
             jdbc.update(
                 "INSERT INTO stock_reservation(order_id, command_id, status) VALUES (?, ?, 'REJECTED') ON CONFLICT DO NOTHING",
@@ -65,7 +65,7 @@ class ReservationService(
     }
 
     private fun checkAvailability(quantities: Map<UUID, Long>): String? {
-        // Lock rows in a consistent order; validate the whole batch before changing any stock.
+        // Lock rows in a consistent order, validate
         for ((id, quantity) in quantities.toSortedMap()) {
             val available =
                 jdbc

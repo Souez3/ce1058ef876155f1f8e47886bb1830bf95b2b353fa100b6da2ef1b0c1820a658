@@ -6,7 +6,6 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
 
-// Не data class: toString по умолчанию не печатает поля, passwordHash не утечёт в логи.
 @Entity
 @Table(name = "users")
 class User(

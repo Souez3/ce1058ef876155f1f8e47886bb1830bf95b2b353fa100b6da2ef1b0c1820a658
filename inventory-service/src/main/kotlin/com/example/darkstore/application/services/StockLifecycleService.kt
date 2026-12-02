@@ -24,7 +24,9 @@ class StockLifecycleService(
                     { rs, _ -> rs.getString("status") },
                     command.orderId,
                 ).firstOrNull()
+
         val reason = if (status == "RESERVED") null else "Order has no active reservation"
+
         if (reason == null) {
             val items =
                 jdbc.query(
@@ -32,9 +34,12 @@ class StockLifecycleService(
                     { rs, _ -> Item(rs.getObject("product_id", UUID::class.java), rs.getInt("quantity")) },
                     command.orderId,
                 )
+
             check(items.isNotEmpty()) { "Active reservation has no items" }
+
             for (item in items.sortedBy { it.id }) {
                 val deduction = if (command.action == StockAction.CONSUME) item.quantity else 0
+
                 val updated =
                     jdbc.update(
                         """
@@ -48,6 +53,7 @@ class StockLifecycleService(
                         item.quantity,
                         deduction,
                     )
+
                 check(updated == 1) { "Stock invariant violated for ${item.id}" }
             }
             jdbc.update(
@@ -56,7 +62,16 @@ class StockLifecycleService(
                 command.orderId,
             )
         }
-        val result = StockLifecycleResult(UUID.randomUUID(), command.orderId, command.eventId, command.action, reason == null, reason)
+
+        val result =
+            StockLifecycleResult(
+                UUID.randomUUID(),
+                command.orderId,
+                command.eventId,
+                command.action,
+                reason == null,
+                reason,
+            )
         jdbc.update(
             "INSERT INTO outbox(id, aggregate_id, event_type, payload) VALUES (?, ?, ?, ?)",
             result.eventId,

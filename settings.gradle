@@ -4,3 +4,5 @@ include 'identity-service'
 include 'inventory-service'
 include 'order-service'
 include 'contracts'
+
+include 'integration-tests'

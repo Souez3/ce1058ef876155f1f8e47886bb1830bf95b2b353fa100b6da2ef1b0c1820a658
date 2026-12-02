@@ -21,12 +21,14 @@ class InventoryGrpcEndpoint(
             if (request.productIdsCount !in 1..500) {
                 throw Status.INVALID_ARGUMENT.withDescription("Expected 1 to 500 product IDs").asRuntimeException()
             }
+
             val ids =
                 try {
                     request.productIdsList.map(UUID::fromString).distinct()
                 } catch (_: IllegalArgumentException) {
                     throw Status.INVALID_ARGUMENT.withDescription("Invalid product ID").asRuntimeException()
                 }
+
             val products =
                 try {
                     productService.findAllByIds(ids).map { product ->
@@ -40,6 +42,7 @@ class InventoryGrpcEndpoint(
                 } catch (_: EntityNotFoundException) {
                     throw Status.NOT_FOUND.withDescription("Product not found").asRuntimeException()
                 }
+
             GetProductsResponse.newBuilder().addAllProducts(products).build()
         }
 }
